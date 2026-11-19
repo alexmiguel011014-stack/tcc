@@ -8,13 +8,13 @@ No âmbito deste trabalho, adota-se o modelo de bicicleta, que simplifica o veí
 
 A modelagem considera que o veículo pode se mover longitudinalmente ($v_x$) e lateralmente ($v_y$) em relação ao CG, ao mesmo tempo em que realiza rotações em torno de seu eixo vertical, uma grandeza caracterizada pela taxa de guinada ($\dot{\psi}$). Em momentos em que ocorre o esterçamento das rodas dianteiras (ângulo $\delta$) a fim de deslocar o veículo lateralmente, surgem os ângulos de deslizamento da roda dianteira ($\alpha_f$) e da roda traseira ($\alpha_r$), bem como o ângulo de deslizamento lateral do veículo, também denominado ângulo de deriva ($\beta$) \cite{rajamani2012}.
 
-A velocidade longitudinal está associada ao deslocamento na direção do eixo longitudinal do veículo. A variação da velocidade longitudinal ($\dot{v}_x$), expressa pela \autoref{eq:velocidade_longitudinal}, depende da aceleração medida nessa direção e do efeito rotacional combinado à velocidade lateral \cite{jiang2019}:
+A velocidade longitudinal está associada ao deslocamento na direção do eixo longitudinal do veículo. A variação da velocidade longitudinal ($\dot{v}_x$), expressa pela \autoref{eq:velocidade_longitudinal}, depende da aceleração medida nessa direção e do efeito rotacional combinado à velocidade lateral \cite{rajamani2012, chindamo2018}:
 \begin{equation}
     \dot{v}_x = a_x + \dot{\psi} v_y.
     \label{eq:velocidade_longitudinal}
 \end{equation}
 
-A velocidade lateral representa o desvio perpendicular ao eixo longitudinal, sendo resultante de manobras de esterçamento ou forças de perturbação lateral. A variação da velocidade lateral ($\dot{v}_y$), detalhada na \autoref{eq:velocidade_lateral}, relaciona a aceleração lateral à interação existente entre a rotação do veículo e sua velocidade longitudinal \cite{jiang2019}:
+A velocidade lateral representa o desvio perpendicular ao eixo longitudinal, sendo resultante de manobras de esterçamento ou forças de perturbação lateral. A variação da velocidade lateral ($\dot{v}_y$), detalhada na \autoref{eq:velocidade_lateral}, relaciona a aceleração lateral à interação existente entre a rotação do veículo e sua velocidade longitudinal \cite{rajamani2012, chindamo2018}:
 \begin{equation}
     \dot{v}_y = a_y - \dot{\psi} v_x.
     \label{eq:velocidade_lateral}
@@ -78,7 +78,7 @@ Na Programação Genética (PG), cada indivíduo é uma árvore sintática: os n
 
 O MGGP surgiu para separar a busca heurística pela estrutura simbólica de um modelo não linear do ajuste numérico de seus coeficientes. Em vez de evoluir uma única árvore sintática, característica da PG, cada indivíduo no MGGP é formado por um conjunto de genes. Cada gene é representado por uma árvore matemática independente que combina variáveis de entrada e seus respectivos atrasos temporais por meio de operadores simbólicos.
 
-Em cada geração, monta-se uma matriz de regressores que contém, em cada coluna, a avaliação da saída de um desses genes para as amostras do conjunto de treinamento. Em seguida, ajustam-se os coeficientes de ponderação ($\theta$) por meio do Método dos Mínimos Quadrados Ordinários (MQO), de modo que a combinação linear dos genes minimize o erro entre a saída do sistema e a predição. Esse procedimento atua na superfície de aptidão (\textit{fitness landscape}), pois o ajuste dos parâmetros lineares ($\theta$) é delegado a métodos de regressão, enquanto a evolução genética concentra-se em determinar quais genes devem compor o modelo \cite{pandey2015a, pereda2020}.
+Em cada geração, monta-se uma matriz de regressores que contém, em cada coluna, a avaliação da saída de um desses genes para as amostras do conjunto de treinamento. Em seguida, ajustam-se os coeficientes de ponderação ($\theta$) por meio do Método dos Mínimos Quadrados Ordinários (MQO), de modo que a combinação linear dos genes minimize o erro entre a saída do sistema e a predição. Esse procedimento atua na superfície de aptidão (\textit{fitness landscape}), pois o ajuste dos parâmetros lineares ($\theta$) é delegado a métodos de regressão, enquanto a evolução genética concentra-se em determinar quais genes devem compor o modelo \cite{pandey2015b, castro2021}.
 
 Os operadores genéticos no MGGP incluem o \textit{crossover} de alto nível, que permuta árvores completas (genes) entre os indivíduos progenitores, e o \textit{crossover} de baixo nível, que insere fragmentos de um progenitor dentro da árvore de outro. Adicionalmente, a mutação pode substituir um gene por uma nova árvore gerada aleatoriamente ou alterar uma subárvore interna, preservando parte da estrutura original \cite{koza2009, willis1997}.
 
@@ -99,11 +99,11 @@ em que $n_T$ é o número de termos (genes) por saída, $g_{j,i}$ é o gene $i$ 
 
 Na biblioteca utilizada, a aptidão de um indivíduo MIMO é a média simples dos RMSE das saídas, sem normalização --- característica que se torna relevante quando as saídas têm escalas muito diferentes, como discutido na \autoref{sec:metodos}.
 
-Aplicações em sistemas veiculares indicam que essa técnica pode ser utilizada para a construção de sensores virtuais, atendendo aos requisitos de análise na automação \cite{pandey2015a, mota2022, kaneko2022}.
+O MGGP já foi empregado na construção de modelos e sensores virtuais em outras áreas, como a predição do gás de síntese na gaseificação de resíduos sólidos urbanos \cite{pandey2015b}, a estimação da pressão de fundo de poço na extração de petróleo \cite{mota2022} e a identificação do modelo dinâmico de uma ponte rolante \cite{kusznir2022}.
 
 \section{Regimes de simulação}\label{sec:regimes}
 
-Em problemas de identificação de sistemas dinâmicos, adotam-se diferentes regimes de simulação e validação \cite{pandey2015a, kaneko2022}:
+Em problemas de identificação de sistemas dinâmicos, adotam-se diferentes regimes de simulação e validação \cite{castro2021}:
 
 \begin{alineas}
     \item predição um passo à frente (\textit{one-step-ahead}): emprega os valores reais defasados do sistema para calcular a próxima predição, fornecendo resultados para análise inicial;

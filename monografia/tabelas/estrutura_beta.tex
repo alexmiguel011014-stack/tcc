@@ -1,19 +1,19 @@
 \begin{table}[htbp]
     \centering
-    \caption{Estrutura da equação de $\beta$ nos modelos 5×3: soma dos coeficientes dos monômios lineares de cada variável (qualquer atraso) após a expansão algébrica dos genes.}
+    \caption{Estrutura da equação de $\beta$ nos modelos 5×3: em quantos modelos cada termo aparece e a soma dos seus coeficientes (todos os atrasos somados), após a expansão algébrica dos genes.}
     \label{tab:estrutura_beta}
     \footnotesize
-    \begin{tabular}{p{7.2cm}cc}
+    \begin{tabular}{p{5.4cm}ccc}
         \toprule
-        \textbf{Grandeza} & \textbf{Mediana [Q1; Q3]} & \textbf{Modelos} \\
+        \textbf{Termo} & \textbf{Modelos} & \textbf{Soma dos coef.: mediana [Q1; Q3]} & \textbf{Cinemática} \\
         \midrule
-        $\sum\theta$ persistência $\beta$ (esperado $\approx$ 1) & 0,9995 [0,9993; 0,9996] & 28 \\
-        $\sum\theta$ $a_y$ (deg/(m/s²); cinemática $\approx$ 0.2865/$v_x$) & 0,01043 [0,009595; 0,0115] & 27 \\
-        $\sum\theta$ $\dot\psi$ (deg/(rad/s); cinemática $\pm$0.2865) & 0 [0; 0] & 8 \\
-        $\sum\theta$ $v_y$ (deg/(m/s)) & 0 [0; 0] & 7 \\
-        maior $|\theta|$ de um atraso de $v_y$ & 0 [0; 4,352e-05] & 7 \\
-        $\sum|\theta|$ não lineares & 0,004417 [0,003751; 0,00621] & 27 \\
+        $\beta$ do instante anterior (persistência) & 28 de 28 & 0,9995 [0,9993; 0,9996] & 1 \\
+        aceleração lateral, $a_y$ & 27 de 28 & 0,0105 [0,0098; 0,0116] & $0{,}2865/v_x$ \\
+        taxa de guinada, $\dot\psi$ & 8 de 28 & 0,0014 [$-$0,0010; 0,0052] & $\pm 0{,}2865$ \\
+        velocidade lateral estimada, $\hat v_y$ & 7 de 28 & 0,0000 [$-$0,0001; 0,0008] & -- \\
+        termos não lineares (soma dos módulos) & 27 de 28 & 0,0045 [0,0038; 0,0064] & -- \\
         \bottomrule
     \end{tabular}
+    \par\footnotesize Nota: mediana e quartis calculados apenas entre os modelos que contêm o termo. Unidades: graus por m/s² ($a_y$), graus por rad/s ($\dot\psi$) e graus por m/s ($\hat v_y$). Cinemática: coeficiente na equação $\beta[k] = \beta[k-1] + T\,\frac{180}{\pi}\,(a_y/v_x - \dot\psi)$, com $T = 1/200$~s; o sinal do termo de guinada depende da convenção do sensor.
     \fonte{Elaboração própria.}
 \end{table}

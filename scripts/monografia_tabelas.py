@@ -169,15 +169,29 @@ def main():
              r"pista de treino. T48 e T19 foram selecionados pela IC olhando as pistas Wang 2.1 a 8.1.",
         size=r"\footnotesize")
 
-    eb = pd.read_csv(an / "estrutura_beta_resumo.csv")
-    rows = [[g.replace("Σθ", r"$\sum\theta$").replace("Σ|θ|", r"$\sum|\theta|$").replace("|θ|", r"$|\theta|$")
-             .replace("ψ̇", r"$\dot\psi$").replace("a_y", "$a_y$").replace("v_y", "$v_y$").replace("v_x", "$v_x$")
-             .replace("β", r"$\beta$").replace("≈", r"$\approx$").replace("±", r"$\pm$"),
-             m.replace(".", ",").replace("+", ""), str(c)] for g, m, c in eb.itertuples(index=False)]
+    # mediana só entre os modelos que contêm o termo: sobre os 28, um termo presente em menos da metade dá "0 [0; 0]"
+    eb = pd.read_csv(an / "estrutura_beta.csv")
+    termos = [  # (rótulo, coluna, modelos com o termo, coeficiente na equação cinemática discretizada)
+        (r"$\beta$ do instante anterior (persistência)", "persistencia_beta", eb["persistencia_beta"] != 0, "1"),
+        (r"aceleração lateral, $a_y$", "soma_ay", eb["usa_ay"], r"$0{,}2865/v_x$"),
+        (r"taxa de guinada, $\dot\psi$", "soma_r", eb["usa_r"], r"$\pm 0{,}2865$"),
+        (r"velocidade lateral estimada, $\hat v_y$", "soma_vy", eb["usa_vy"], "--"),
+        ("termos não lineares (soma dos módulos)", "nao_linear_abs", eb["nao_linear_abs"] > 0, "--"),
+    ]
+    rows = []
+    for rotulo, col, tem, cin in termos:
+        s = eb.loc[tem, col]
+        rows.append([rotulo, f"{int(tem.sum())} de {len(eb)}",
+                     f"{num(s.median())} [{num(s.quantile(.25))}; {num(s.quantile(.75))}]", cin])
     tabs["estrutura_beta"] = table(
-        "Estrutura da equação de $\\beta$ nos modelos 5×3: soma dos coeficientes dos monômios lineares de cada "
-        "variável (qualquer atraso) após a expansão algébrica dos genes.", "tab:estrutura_beta", "p{7.2cm}cc",
-        r"\textbf{Grandeza} & \textbf{Mediana [Q1; Q3]} & \textbf{Modelos}", rows, size=r"\footnotesize")
+        "Estrutura da equação de $\\beta$ nos modelos 5×3: em quantos modelos cada termo aparece e a soma dos seus "
+        "coeficientes (todos os atrasos somados), após a expansão algébrica dos genes.", "tab:estrutura_beta",
+        "p{5.4cm}ccc", r"\textbf{Termo} & \textbf{Modelos} & \textbf{Soma dos coef.: mediana [Q1; Q3]} & "
+        r"\textbf{Cinemática}", rows, size=r"\footnotesize",
+        nota=r"mediana e quartis calculados apenas entre os modelos que contêm o termo. Unidades: graus por m/s² "
+             r"($a_y$), graus por rad/s ($\dot\psi$) e graus por m/s ($\hat v_y$). Cinemática: coeficiente na "
+             r"equação $\beta[k] = \beta[k-1] + T\,\frac{180}{\pi}\,(a_y/v_x - \dot\psi)$, com $T = 1/200$~s; o "
+             r"sinal do termo de guinada depende da convenção do sensor.")
 
     # --- tabelas da correção do TCC (precisam de scripts/e3_referencia_corrigida_e_linear.py) --------------------
     reg = pd.read_csv(an / "erro_por_regime.csv")
