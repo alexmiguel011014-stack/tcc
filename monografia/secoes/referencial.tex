@@ -37,7 +37,7 @@ O ângulo de deriva é o ângulo entre o vetor velocidade do veículo no CG e o 
     \beta = \operatorname{atan2}(v_y, v_x) \approx \frac{v_y}{v_x},
     \label{eq:beta}
 \end{equation}
-em que a aproximação vale para ângulos pequenos e $v_x > 0$, condição típica da condução normal, na qual $\beta$ raramente ultrapassa alguns graus \cite{rajamani2012}.
+em que a aproximação vale para ângulos pequenos e $v_x > 0$ \cite{rajamani2012}: até cerca de 10°, $v_y/v_x = \tan\beta$ difere de $\beta$ em cerca de 1\% ou menos. Nos ensaios usados neste trabalho, porém, $|\beta|$ passa de 10° em até 6,8\% das amostras (Wang 8.1) e chega a 19,7°; nesses trechos, a aproximação erra no máximo 0,8° em relação ao $\operatorname{atan2}$, e em nenhuma amostra $v_x$ fica abaixo de 1~m/s. Por isso, o ângulo de referência e as estimativas calculadas a partir das velocidades usam sempre o $\operatorname{atan2}$ exato; a aproximação é usada apenas na dedução da \autoref{eq:beta_cinematica}, a seguir.
 
 Derivando a aproximação da \autoref{eq:beta} no tempo e substituindo as Equações \ref{eq:velocidade_longitudinal} e \ref{eq:velocidade_lateral}, desprezando-se os termos de segunda ordem em $\beta$ e a variação de $v_x$, obtém-se a relação cinemática
 \begin{equation}
