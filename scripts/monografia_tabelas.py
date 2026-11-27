@@ -5,8 +5,8 @@
 """GOALS 5 item 5.4.2: LaTeX tables for the monograph, generated from the analysis CSVs (never typed by hand).
 
     uv run scripts/monografia_tabelas.py --results D:/ProjetosPessoais/TCC/results/e2/t48
-reads  <results>/analise/*.csv, <results>/params.json, and <results>/../../{e0,e1,e1b}/*.csv
-writes monografia/tabelas/{parametros,pistas,divergencias,resumo_beta,resumo_vel,testes,referencias_beta,
+reads  <results>/analise/*.csv (incl. r2_por_modelo.csv, from scripts/calcular_r2.py), <results>/params.json, and <results>/../../{e0,e1,e1b}/*.csv
+writes monografia/tabelas/{parametros,pistas,divergencias,resumo_beta,resumo_vel,desempenho_beta,desempenho_vel,testes,referencias_beta,
        estrutura_beta}.tex
 """
 
@@ -20,8 +20,8 @@ import pandas as pd
 sys.stdout.reconfigure(encoding="utf-8")
 ROOT = Path(__file__).resolve().parents[1]
 ROLES = ["train", "val", "testA", "testB", "testC"]
-PISTA = {"train": "Wang 2.1 (treino)", "val": "Wang 2.2 (validação)", "testA": "Wang 3.1 (teste A)",
-         "testB": "Wang 8.1 (teste B)", "testC": "Wang 3.2 (teste C)"}
+PISTA = {"train": "Wang 2.1 (treino)", "val": "Wang 2.2 (validação)", "testA": "Wang 3.1 (validação)",
+         "testB": "Wang 8.1 (validação)", "testC": "Wang 3.2 (validação)"}
 TEST = ["testA", "testB", "testC"]
 VAR = {"A": "5×2 + atan2", "B_out": "5×3, saída 3", "B_atan2": "5×3 + atan2", "B": "5×3"}
 FONTE = r"\fonte{Elaboração própria.}"
@@ -39,13 +39,13 @@ def pval(p):
     return "$<$0,0001" if p < 1e-4 else num(p, 4)
 
 
-def table(caption, label, colspec, header, rows, nota=None, size=r"\small", resize=False):
+def table(caption, label, colspec, header, rows, nota=None, size=r"\small", resize=False, fonte=FONTE):
     body = "\n".join("        " + " & ".join(r) + r" \\" for r in rows)
     nota = f"\n    \\par\\footnotesize Nota: {nota}" if nota else ""
     ini, fim = ("\\resizebox{\\textwidth}{!}{%\n    ", "}") if resize else ("", "")  # evita estouro da margem
     return (f"\\begin{{table}}[htbp]\n    \\centering\n    \\caption{{{caption}}}\n    \\label{{{label}}}\n"
             f"    {size}\n    {ini}\\begin{{tabular}}{{{colspec}}}\n        \\toprule\n        {header} \\\\\n"
-            f"        \\midrule\n{body}\n        \\bottomrule\n    \\end{{tabular}}{fim}{nota}\n    {FONTE}\n\\end{{table}}\n")
+            f"        \\midrule\n{body}\n        \\bottomrule\n    \\end{{tabular}}{fim}{nota}\n    {fonte}\n\\end{{table}}\n")
 
 
 def main():
@@ -67,19 +67,20 @@ def main():
             ["Atrasos (\\textit{nDelays})", str(pp["nDelays"])], ["Termos por saída (\\textit{nTerms})", str(pp["nTerms"])],
             ["Profundidade máxima (\\textit{maxHeight})", str(pp["maxHeight"])],
             ["Regime de avaliação no treinamento", f"\\textit{{Multi-shooting}} ($K = {pp['k']}$)"],
-            ["Regime de avaliação no teste", "\\textit{Free-run}"],
+            ["Regime de avaliação na validação", "\\textit{Free-run}"],
             ["Taxa de mutação", num(pp["mutationRate"], 1)], ["Taxa de cruzamento", num(pp["crossoverRate"], 1)],
             ["Elitismo", f"{pp['elitePercentage']}\\%"], ["Operadores", "$+$, $-$, $\\times$"],
             ["Aptidão", "média simples do RMSE das saídas"],
-            ["Unidade de $\\beta$ no braço 5×3", "graus"],
-            ["Execuções independentes por braço", f"{p['runs']} (semente $= {p['base_seed']} +$ tentativa)"],
+            ["Unidade de $\\beta$ no grupo 5×3", "graus"],
+            ["Execuções independentes por grupo", f"{p['runs']} (semente $= {p['base_seed']} +$ tentativa)"],
             ["Critério de aprovação", f"$0 < \\mathrm{{RMSE}}(\\text{{Wang 2.2}}, \\textit{{Free-run}}) < {p['gate_max']:g}$"],
             ["Regra de fracasso", f"{p['max_consecutive_fail']} reprovações seguidas"]]
     tabs["parametros"] = table("Parâmetros do MGGP (configuração T48 da IC) e do protocolo de treinamento.",
-                               "tab:parametros", "ll", r"\textbf{Parâmetro} & \textbf{Valor}", rows)
+                               "tab:parametros", "ll", r"\textbf{Parâmetro} & \textbf{Valor}", rows,
+                               fonte=r"\fonte{Adaptado de \citeonline{sacramento2026} e \citeonline{rodrigues2024}.}")
 
     base = pd.read_csv(an / "baselines.csv").set_index("role")
-    rows = [[PISTA[r], {"train": "treinamento", "val": "validação (aprovação)"}.get(r, "teste"),
+    rows = [[PISTA[r], {"train": "treinamento", "val": "validação (aprovação)"}.get(r, "validação"),
              f"{int(base.loc[r, 'amostras']):d}", num(base.loc[r, "amostras"] / 200, 1),
              num(base.loc[r, "beta_media"], 2), num(base.loc[r, "beta_dp"], 2), num(base.loc[r, "rmse_beta_zero"], 2),
              num(base.loc[r, "rmse_beta_media_treino"], 2)] for r in ROLES]
@@ -107,10 +108,10 @@ def main():
             s = rb[(rb["role"] == r) & (rb["variante"] == v)].iloc[0]
             rows.append([PISTA[r] if v == "A" else "", VAR[v], str(int(s["n"])), num(s["mediana"], 3),
                          f"[{num(s['q1'], 3)}; {num(s['q3'], 3)}]", num(s["media"], 3), num(s["dp"], 3)])
-    tabs["resumo_beta"] = table("RMSE de $\\beta$ (graus) por pista e variante: mediana, intervalo interquartil, média e "
-                                "desvio-padrão entre os modelos.", "tab:resumo_beta", "llrcccc",
+    tabs["resumo_beta"] = table("RMSE de $\\beta$ (graus) por pista e variante: mediana, intervalo interquartil ([Q1; Q3], o primeiro e o terceiro quartis), "
+                                "média e desvio-padrão entre os modelos.", "tab:resumo_beta", "llrcccc",
                                 r"\textbf{Pista} & \textbf{Variante} & $n$ & \textbf{Mediana} & \textbf{[Q1; Q3]} & "
-                                r"\textbf{Média} & \textbf{DP}", rows, size=r"\footnotesize")
+                                r"\textbf{Média} & \textbf{Desvio-padrão}", rows, size=r"\footnotesize")
 
     rv = rp[~rp["metrica"].str.startswith("RMSE_beta")]
     rows = []
@@ -121,10 +122,34 @@ def main():
             rows.append([PISTA[r] if v == "A" else "", "5×2" if v == "A" else "5×3", str(int(sx["n"])),
                          num(sx["mediana"], 3), f"[{num(sx['q1'], 3)}; {num(sx['q3'], 3)}]",
                          num(sy["mediana"], 3), f"[{num(sy['q1'], 3)}; {num(sy['q3'], 3)}]"])
-    tabs["resumo_vel"] = table("RMSE de $v_x$ e $v_y$ (m/s) por pista e braço: mediana e intervalo interquartil entre os "
+    tabs["resumo_vel"] = table("RMSE de $v_x$ e $v_y$ (m/s) por pista e grupo: mediana e intervalo interquartil entre os "
                                "modelos.", "tab:resumo_vel", "llrcccc",
-                               r"\textbf{Pista} & \textbf{Braço} & $n$ & \multicolumn{2}{c}{$v_x$} & "
+                               r"\textbf{Pista} & \textbf{Grupo} & $n$ & \multicolumn{2}{c}{$v_x$} & "
                                r"\multicolumn{2}{c}{$v_y$}", rows, size=r"\footnotesize")
+
+    # R² ao lado do RMSE (medida complementar; vem de scripts/calcular_r2.py)
+    r2 = pd.read_csv(an / "r2_por_modelo.csv")
+    med = r2.groupby(["role", "grandeza", "arm"])[["rmse", "r2"]].median()
+
+    rows = []
+    for r in ROLES:
+        for v, g, arm in [("A", "beta_A", "5x2"), ("B_out", "beta_B_out", "5x3"), ("B_atan2", "beta_B_atan2", "5x3")]:
+            m = med.loc[(r, g, arm)]
+            rows.append([PISTA[r] if v == "A" else "", VAR[v], num(m["rmse"], 3), num(m["r2"], 3)])
+    tabs["desempenho_beta"] = table(
+        "RMSE (graus) e $R^2$ de $\\beta$ por pista e variante: mediana entre os modelos.", "tab:desempenho_beta", "llcc",
+        r"\textbf{Pista} & \textbf{Variante} & \textbf{RMSE} & \textbf{$R^2$}", rows, size=r"\footnotesize")
+
+    rows = []
+    for r in ROLES:
+        for arm in ["5x2", "5x3"]:
+            mx, my = med.loc[(r, "vx", arm)], med.loc[(r, "vy", arm)]
+            rows.append([PISTA[r] if arm == "5x2" else "", "5×2" if arm == "5x2" else "5×3",
+                         num(mx["rmse"], 3), num(mx["r2"], 3), num(my["rmse"], 3), num(my["r2"], 3)])
+    tabs["desempenho_vel"] = table(
+        "RMSE (m/s) e $R^2$ de $v_x$ e $v_y$ por pista e grupo: mediana entre os modelos.", "tab:desempenho_vel", "llcccc",
+        r"\textbf{Pista} & \textbf{Grupo} & \textbf{RMSE $v_x$} & \textbf{$R^2$ $v_x$} & \textbf{RMSE $v_y$} & "
+        r"\textbf{$R^2$ $v_y$}", rows, size=r"\footnotesize")
 
     te = pd.read_csv(an / "testes.csv")
     te = te[te["confirmatorio"]]
@@ -140,7 +165,7 @@ def main():
                          f"[{num(t['ic95_inf'], 3)}; {num(t['ic95_sup'], 3)}]", num(t["efeito"], 2),
                          pval(t["p_holm"])])
     tabs["testes"] = table(
-        "Testes confirmatórios nas pistas de teste: diferença de medianas com IC95\\% \\textit{bootstrap}, tamanho de "
+        "Testes estatísticos nas pistas confirmatórias: diferença de medianas com IC95\\% \\textit{bootstrap}, tamanho de "
         "efeito e valor-p corrigido por Holm em cada família.", "tab:testes", "lllcccrc",
         r"\textbf{Q} & \textbf{Comparação} & \textbf{Pista} & $n_1/n_2$ & \textbf{Dif.} & \textbf{IC95\%} & "
         r"\textbf{Efeito} & \textbf{p (Holm)}", rows,
@@ -201,7 +226,7 @@ def main():
             s = reg[(reg["eixo"] == eixo) & (reg["quartil"] == q)].set_index("variante")["mediana"]
             rows.append([nome if q == 1 else "", f"Q{q}", num(s["A"], 3), num(s["B_out"], 3), num(s["B_atan2"], 3)])
     tabs["regime"] = table(
-        "RMSE de $\\beta$ (graus) por quartil de $|\\beta|$ e de $v_x$ de cada pista: mediana entre modelos e pistas de teste.",
+        "RMSE de $\\beta$ (graus) por quartil de $|\\beta|$ e de $v_x$ de cada pista: mediana entre modelos e pistas confirmatórias.",
         "tab:regime", "llccc", r"\textbf{Eixo} & \textbf{Quartil} & \textbf{5×2 + atan2} & \textbf{5×3, saída 3} & "
         r"\textbf{5×3 + atan2}", rows,
         nota=r"os quartis são os da própria pista (Q1 = menores valores); resultados descritivos, fora do plano de análise.")
@@ -216,10 +241,10 @@ def main():
                 rows.append([PISTA[r] if i == 0 else "", VAR[v], num(x["rmse_orig"], 3), num(x["rmse_semvies_orig"], 3),
                              num(x["rmse_corr"], 3), num(x["rmse_semvies_corr"], 3)])
         tabs["reavaliacao"] = table(
-            "RMSE de $\\beta$ (graus) nas pistas de teste, mediana entre modelos, contra a referência original e contra a "
-            "referência com o deslocamento de $v_y$ removido; com e sem o viés.", "tab:reavaliacao", "llcccc",
-            r"\textbf{Pista} & \textbf{Variante} & \multicolumn{2}{c}{\textbf{Referência original}} & "
-            r"\multicolumn{2}{c}{\textbf{Referência corrigida}} \\ & & RMSE & RMSE sem viés & RMSE & RMSE sem viés", rows,
+            "RMSE de $\\beta$ (graus) nas pistas confirmatórias, mediana entre modelos, contra a referência adotada e contra a "
+            "referência alternativa (com o deslocamento de $v_y$ removido); com e sem o viés.", "tab:reavaliacao", "llcccc",
+            r"\textbf{Pista} & \textbf{Variante} & \multicolumn{2}{c}{\textbf{Referência adotada}} & "
+            r"\multicolumn{2}{c}{\textbf{Referência alternativa}} \\ & & RMSE & RMSE sem viés & RMSE & RMSE sem viés", rows,
             nota=r"deslocamentos de $v_y$ removidos: 0,31~m/s (Wang 3.1), 0,37~m/s (Wang 8.1) e 0,31~m/s (Wang 3.2).")
         lin = pd.read_csv(ex / "linear_arx.csv")
         rows = []
@@ -236,7 +261,7 @@ def main():
             r"\textbf{MGGP 5×3, saída 3}", rows,
             nota=r"o modelo linear usa as entradas nos atrasos $[1, 2, 5, 10, 25, 50]$ ajustado por mínimos quadrados "
                  r"na pista de treino; a versão com realimentação das saídas divergiu na simulação livre.",
-            size=r"\footnotesize")
+            size=r"\footnotesize", resize=True)  # sem resize a tabela passa da margem direita (manual UFLA §3.2.2)
 
     for k, v in tabs.items():
         (out / f"{k}.tex").write_text(v, encoding="utf-8")

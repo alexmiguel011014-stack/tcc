@@ -1177,7 +1177,9 @@ Format: executor-v1
 Grounded against commit `02b171e` on 2026-11-20, with the uncommitted edit of `monografia/secoes/referencial.tex`
 (small-angle paragraph, review pin #3). A script, `scripts/apresentacao_pptx.py`, builds the defence deck
 `dist/apresentacao/defesa_tcc.pptx` from the monograph figures and the generated LaTeX tables. The deck has 22 main
-slides for about 27 minutes, one divider and 7 backup slides; a PDF copy is exported for safety.
+slides for about 27 minutes; a PDF copy is exported for safety. *(2026-11-24: the user dropped the divider and the
+7 backup slides, so the deck ends at slide 22, "Obrigado!". Counts of 30 and 29 slides below are the old totals; the
+current totals are 22 and 21.)*
 
 ### Stage map
 
@@ -1202,8 +1204,8 @@ slides for about 27 minutes, one divider and 7 backup slides; a PDF copy is expo
   minutos para mais ou para menos". Art. 21 asks for the SIP booking "com 10 (dez) dias de antecedência". Source:
   https://eeng.ufla.br/images/legislacao-graduacao/Engenharia-de-Controle-e-Automacao/RESOLUCAO_CGECA_N_01_DE_13_DE_MARCO_DE_2020.pdf
   (accessed 2026-11-20). The user chose ~27 min and ~22 slides.
-- **Extras.** Backup slides and a safety PDF only. No speaker notes. No rehearsal items. The user chose this on
-  2026-11-20.
+- **Extras.** A safety PDF only. No backup slides: the user chose them on 2026-11-20 and removed them on 2026-11-24
+  ("não quero aquele apêndice depois do obrigado"). No speaker notes. No rehearsal items.
 - **Output location.** `dist/apresentacao/` only. `dist/` is gitignored (`.gitignore:40`). Why: the deck embeds
   `sobreposicao_beta.pdf`, a time-series plot derived from the Jilin partnership data (repo `CLAUDE.md`, section
   "Data"). Only `scripts/apresentacao_pptx.py` is tracked.
@@ -1452,6 +1454,7 @@ Each slide below gives the layout call and its exact strings. `IMG/<key>.png` is
 
 - [x] **7.3.5 Add the divider and backup slides R1–R7**
   - proof: build printed `defesa_tcc.pptx: 30 slides`; `--verificar` `OK: 255 números conferidos`; R1, R3, R6 tables read back; ruff clean, 2026-11-22, sonnet
+  - superseded 2026-11-24: the user removed the divider and R1–R7. `reserva()` and `divisor()` were deleted from the script. Build: `22 slides`; `--verificar`: `OK: 87 números conferidos`; `pdfinfo` prints `Pages: 22`.
   - tier: standard · medium
   - gate: auto
   - after: 7.3.4
@@ -1556,7 +1559,8 @@ Each slide below gives the layout call and its exact strings. `IMG/<key>.png` is
 
 ### Area: Final verification
 
-- [ ] **7.6.1 Align the slide 4 wording with the monograph IC citation**
+- [x] **7.6.1 Align the slide 4 wording with the monograph IC citation**
+  - proof: monograph cites `sacramento2026` and `rodrigues2024` (71 refs, 0 problems); slide 4 now says "Iniciação Científica do autor (Sacramento, 2026)"; `--verificar` `OK: 86 números conferidos`; PDF `Pages: 22`, 2026-11-24, direct (no edit)
   - tier: light · low
   - gate: ask
   - after: 7.4.1

@@ -273,13 +273,6 @@ def capa(prs):
     retangulo(s, MSO_SHAPE.RECTANGLE, 0, 7.25, 13.333, 0.25, VERDE)
 
 
-def divisor(prs, txt):
-    s = novo(prs)
-    s.background.fill.solid()
-    s.background.fill.fore_color.rgb = AZUL
-    caixa(s, 0.5, 3.0, 12.33, 1.5, [txt], 40, BRANCO, negrito=True, alinha=PP_ALIGN.CENTER)
-
-
 def encerramento(prs):
     s = novo(prs)
     for topo, alt, txt, tam, cor, neg in [
@@ -305,14 +298,14 @@ def abertura(prs):
         "Orientados a dados: dispensam modelo, mas costumam ser caixa-preta.",
         "O MGGP aprende dos dados e entrega equações que podem ser lidas.",
     ], eq="eq_cin")
-    fluxo(prs, "Uma Iniciação Científica anterior criou um sensor virtual MGGP", [
+    fluxo(prs, "A Iniciação Científica do autor criou um sensor virtual MGGP", [
         "5 entradas: a_x, a_y, ω_f, ω_r, ψ̇",
         "Modelo MGGP 5×2 (configuração T48)",
         "Saídas: v_x e v_y",
     ], [
         "RMSE médio de 0,2121 m/s nas velocidades (configuração T48).",
         "β pode ser calculado depois: β = atan2(v_y, v_x).",
-        "Este TCC reusa a base de dados, a biblioteca e a configuração T48 da Iniciação Científica anterior do autor.",
+        "Este TCC reusa a base de dados, a biblioteca e a configuração T48 da Iniciação Científica do autor (Sacramento, 2026).",
     ])
     duas_colunas(prs, "A pergunta: vale a pena treinar β como terceira saída?",
                  "Braço 5×2: o modelo estima v_x e v_y; β = atan2(v_y, v_x)",
@@ -336,11 +329,11 @@ def dados_metodo(prs):
            ["Pista", "Papel", "Duração [s]", "σ_β [°]"],
            [[r[0], r[1], r[3], r[5]] for r in pistas],
            itens=["Parceria com a Universidade de Jilin; 200 Hz; referência de velocidades por GPS/INS."])
-    texto(prs, "O β da base é calculado, e a v_y de teste tem um deslocamento", [
+    texto(prs, "O β da base é calculado a partir das velocidades medidas", [
         "A coluna de β bruto é o atan2 do par bruto de velocidades.",
-        "Nas três pistas de teste, a v_y usada é maior por uma constante.",
-        "Deslocamentos: +0,31, +0,37 e +0,31 m/s (Wang 3.1, 8.1 e 3.2).",
-        "Não foi possível saber qual coluna está correta.",
+        "Nas três pistas de teste, a v_y usada difere da v_y bruta por uma constante.",
+        "Diferenças: +0,31, +0,37 e +0,31 m/s (Wang 3.1, 8.1 e 3.2).",
+        "Referência alternativa: a coluna bruta de β, na análise de sensibilidade.",
         "Referência adotada: atan2 do mesmo par de velocidades usado como saída.",
     ])
     texto(prs, "Dois braços com a mesma configuração isolam o efeito da terceira saída", [
@@ -376,14 +369,14 @@ def resultados(prs):
     destaque(prs, "Na Wang 3.2, o 5×3 erra menos", "1,74° → 1,10°", [
         "δ de Cliff = −0,59 (efeito grande) e p = 0,0007 após Holm.",
         "É uma única pista, a única independente da escolha da T48.",
-        "Nessa pista, a v_y de referência tem o deslocamento de 0,31 m/s.",
+        "Com a referência alternativa, esse ganho desaparece (próximo slide).",
     ])
-    tabela(prs, "Com a referência corrigida, a comparação se inverte",
-           ["Pista", "Variante", "RMSE ref. original", "RMSE ref. corrigida"],
+    tabela(prs, "Com a referência alternativa, a comparação se inverte",
+           ["Pista", "Variante", "RMSE ref. adotada", "RMSE ref. alternativa"],
            [[reav[i][j] for j in (0, 1, 2, 4)] for i in (0, 1, 3, 4, 6, 7)],
            itens=["O deslocamento de v_y foi removido, sem retreinar os modelos.",
                   "O 5×2 passa a errar menos: +0,16°, +0,45° e +0,28° (5×3 menos 5×2).",
-                  "δ de Cliff ≈ +0,55 e p ≤ 0,002 após Holm; não se sabe qual referência é a correta."])
+                  "δ de Cliff ≈ +0,55 e p ≤ 0,002 após Holm."])
     figura_itens(prs, "A terceira saída piora v_x e custa 70% mais tempo de treino", "box_vel", [
         "v_x: de 0,16 para 0,26 m/s (Wang 8.1) e de 0,10 para 0,36 m/s (Wang 3.2); δ = 0,59 e 0,84.",
         "v_y não muda de forma significativa.",
@@ -402,8 +395,8 @@ def resultados(prs):
                   "Quartil de menor v_x: 1,37° (5×2) contra 1,03° (5×3); no de maior v_x, 0,68° contra 0,87°.",
                   "Resultado descritivo, fora do plano de análise."])
     if INCLUIR_SOBREPOSICAO:
-        figura_cheia(prs, "Os dois braços seguem as manobras, mas acumulam um desvio", "sobreposicao",
-                     "Wang 3.2, modelos de RMSE mediano de cada braço; o desvio começa perto de 20 s e é maior no 5×2.")
+        figura_cheia(prs, "Os dois braços seguem as manobras nas quatro pistas fora do treino", "sobreposicao",
+                     "Wang 2.2, 3.1, 8.1 e 3.2; modelo de RMSE mediano de cada braço; na Wang 3.2 o desvio é maior no 5×2.")
 
 
 def fechamento(prs):
@@ -414,56 +407,20 @@ def fechamento(prs):
            itens=["Todas têm persistência em β próxima de 1: um integrador com vazamento.",
                   "27 de 28 têm termo linear em a_y; o termo linear em ψ̇ aparece em só 8.",
                   "Linear com as mesmas entradas: 1,8° a 4,0°; MGGP: 0,9° a 1,7°."])
-    texto(prs, "Os resultados dependem da referência; esclarecê-la é o próximo passo",
-          ["Referência: a v_y de teste tem um deslocamento de cerca de 0,3 m/s.",
+    texto(prs, "A comparação entre braços depende da referência; v_x e custo, não",
+          ["Duas formas de calcular β na base, que diferem por cerca de 0,3 m/s na v_y de teste.",
            "Uma base, uma configuração (T48) e três pistas de teste.",
            "Aptidão sem normalização e β em graus podem pesar contra v_x.",
-           "Próximos passos: consultar quem coletou os dados, divisão protegida no MGGP e configuração T19."])
-    texto(prs, "Não há evidência robusta de que a terceira saída melhore β",
-          ["Q1: depende da pista e da referência; o ganho da Wang 3.2 se inverte.",
+           "Próximos passos: divisão protegida no MGGP e configuração T19."])
+    texto(prs, "A terceira saída não traz ganho consistente em β",
+          ["Q1: o ganho aparece só na Wang 3.2 e com uma das duas referências.",
            "Q2: v_x piora, o treino custa 70% mais e há 2 reprovações.",
            "Q3: a saída β equivale ao atan2 das velocidades do mesmo modelo.",
            "Quando as velocidades também são usadas, o 5×2 com β = atan2(v_y, v_x) é preferível."])
     encerramento(prs)
 
 
-def reserva(prs):
-    divisor(prs, "Slides de reserva")
-    tes = linhas_tex("monografia/tabelas/testes.tex")
-    tabela(prs, "Testes confirmatórios nas pistas de teste",
-           ["Q", "Comparação", "Pista", "Dif.", "IC95%", "Efeito", "p (Holm)"],
-           [[lin[j] for j in (0, 1, 2, 4, 5, 6, 7)] for lin in tes],
-           nota="Q1 e Q2: Mann–Whitney, efeito = δ de Cliff (negativo: o 5×3 erra menos). Q3: Wilcoxon pareado.",
-           tamanho=11)
-    texto(prs, "Como ler o intervalo interquartil, o δ de Cliff e a correção de Holm",
-          ["Intervalo interquartil: de Q1 a Q3, a metade central dos modelos.",
-           "δ de Cliff: P(5×3 erra mais) − P(5×3 erra menos); vai de −1 a +1.",
-           "Limiares: |δ| < 0,147 desprezível; < 0,33 pequeno; < 0,474 médio; acima, grande.",
-           "Com seis testes a 5%, a chance de um falso positivo chega a 26%.",
-           "Holm compara o menor valor-p com 0,05/6, o seguinte com 0,05/5, e assim por diante."])
-    tabela(prs, "Reavaliação completa com a referência corrigida",
-           ["Pista", "Variante", "Original", "Original sem viés", "Corrigida", "Corrigida sem viés"],
-           linhas_tex("monografia/tabelas/reavaliacao.tex"),
-           nota="Deslocamentos removidos: 0,31 m/s (Wang 3.1), 0,37 m/s (Wang 8.1) e 0,31 m/s (Wang 3.2).")
-    tabela(prs, "A linha de base linear erra mais que o MGGP em todas as pistas",
-           ["Pista", "Linear 5×2 + atan2", "Linear 5×3, saída 3", "MGGP 5×2 + atan2", "MGGP 5×3, saída 3"],
-           linhas_tex("monografia/tabelas/linear.tex"),
-           nota="A versão linear com realimentação das saídas divergiu em simulação livre.")
-    texto(prs, "A aproximação β ≈ v_y / v_x erra no máximo 0,8° nestes ensaios",
-          ["Até cerca de 10°, v_y / v_x = tan β difere de β em cerca de 1% ou menos.",
-           "Nos ensaios, |β| passa de 10° em até 6,8% das amostras e chega a 19,7°.",
-           "Referência e estimativas usam sempre o atan2 exato."])
-    tabela(prs, "Parâmetros do MGGP e do protocolo de treinamento",
-           ["Parâmetro", "Valor"],
-           linhas_tex("monografia/tabelas/parametros.tex"),
-           tamanho=12)
-    tabela(prs, "Erro de β por quartil de |β| e de v_x",
-           ["Eixo", "Quartil", "5×2 + atan2", "5×3, saída 3", "5×3 + atan2"],
-           linhas_tex("monografia/tabelas/regime.tex"),
-           nota="Quartis de cada pista; resultados descritivos.")
-
-
-BLOCOS = [abertura, dados_metodo, resultados, fechamento, reserva]
+BLOCOS = [abertura, dados_metodo, resultados, fechamento]
 
 
 def linhas_tex(caminho):

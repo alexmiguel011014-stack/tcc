@@ -26,8 +26,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CM = 1 / 2.54
 W = 15 * CM
 ROLES = ["train", "val", "testA", "testB", "testC"]
-PISTA = {"train": "Wang 2.1\n(treino)", "val": "Wang 2.2\n(validação)", "testA": "Wang 3.1\n(teste A)",
-         "testB": "Wang 8.1\n(teste B)", "testC": "Wang 3.2\n(teste C)"}
+PISTA = {"train": "Wang 2.1\n(treino)", "val": "Wang 2.2\n(validação)", "testA": "Wang 3.1\n(validação)",
+         "testB": "Wang 8.1\n(validação)", "testC": "Wang 3.2\n(validação)"}
 TEST = ["testA", "testB", "testC"]
 VAR = ["A", "B_out", "B_atan2"]
 ROT = {"A": "5×2 + atan2", "B_out": "5×3, saída 3", "B_atan2": "5×3 + atan2", "B": "5×3"}
@@ -84,21 +84,31 @@ def sinais_wang21(data, out):
 
 
 def evolucao_ic(ic_tabelas, out):
+    """RMSE médio de cada treinamento da busca da IC. Cada faixa colorida é um valor de nTerms (1 a 7); dentro dela,
+    maxHeight cresce de 1 a 7 (treinamento = 7 * (nTerms - 1) + maxHeight)."""
     df = pd.read_csv(Path(ic_tabelas) / "dados_consolidados.csv")
     g = df.groupby(["nDelays", "treinamento"])["rmse_medio"].mean().reset_index()
     ordem = sorted(g["nDelays"].unique(), key=lambda s: len(s))
-    fig, ax = plt.subplots(figsize=(W, 7 * CM))
+    fig, ax = plt.subplots(figsize=(W, 9.5 * CM))
+    faixas = ["#e41a1c", "#ff7f00", "#c2a500", "#4daf4a", "#00a5a5", "#377eb8", "#984ea3"]
+    for k, cor in enumerate(faixas):
+        ax.axvspan(7 * k + 0.5, 7 * k + 7.5, color=cor, alpha=0.13, lw=0)
+        ax.text(7 * k + 4, 1.0, f"nTerms = {k + 1}", transform=ax.get_xaxis_transform(), ha="center", va="bottom",
+                fontsize=8, color=cor)
     for nd, cor, m in zip(ordem, ["#b2182b", "#1f4e79", "#2e7d32"], ["o", "s", "^"], strict=True):
         s = g[g["nDelays"] == nd].sort_values("treinamento")
-        ax.plot(s["treinamento"], s["rmse_medio"], marker=m, ms=3, lw=0.9, color=cor, label=f"nDelays = {nd}")
+        ax.plot(s["treinamento"], s["rmse_medio"], marker=m, ms=3.5, lw=0.9, color=cor, label=f"atrasos = {nd}")
     ax.set_yscale("log")
     ticks = [0.2, 0.3, 0.5, 1, 2, 5, 10]
     ax.set_yticks(ticks, [f"{v:g}".replace(".", ",") for v in ticks])
     ax.minorticks_off()
-    ax.set_xlabel("treinamento (1 a 49: nTerms e maxHeight crescentes)")
-    ax.set_ylabel("RMSE médio [m/s] (escala log)")
-    ax.set_xlim(0, 50)
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=False)
+    ax.set_xticks(range(1, 50), [str((t - 1) % 7 + 1) for t in range(1, 50)], fontsize=7)
+    ax.set_xlabel("maxHeight (de 1 a 7 dentro de cada faixa de nTerms)")
+    ax.text(0, 1.09, "RMSE médio [m/s], escala logarítmica", transform=ax.transAxes, ha="left", va="bottom",
+            fontsize=9)
+    ax.set_xlim(0.5, 49.5)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), frameon=False, fontsize=8.5, ncol=3,
+              title="janela de atrasos", title_fontsize=8.5)
     save(fig, out / "evolucao_ic.pdf")
 
 
@@ -157,40 +167,99 @@ def boxplots(res, out):
     save(fig, out / "rmse_vxvy_boxplot.pdf")
 
 
-def sobreposicao(res, out):
+def _curvas(res, role):
+    """(t, β referência, β do 5×2 + atan2, β da saída 3 do 5×3), em graus, com o modelo mediano de cada grupo."""
     beta = pd.read_csv(Path(res) / "analise" / "por_modelo_beta.csv")
     beta = beta[beta["ok"]]
-    dificil = beta[(beta["variante"] == "A") & beta["role"].isin(TEST)].groupby("role")["rmse"].median().idxmax()
 
     def mediano(arm, var):
-        s = beta[(beta["arm"] == arm) & (beta["variante"] == var) & (beta["role"] == dificil)]
+        s = beta[(beta["arm"] == arm) & (beta["variante"] == var) & (beta["role"] == role)]
         return s.iloc[(s["rmse"] - s["rmse"].median()).abs().argsort().iloc[0]]["modelo"]
 
-    mA, mB = mediano("5x2", "A"), mediano("5x3", "B_out")
-    zA = np.load(Path(res) / "5x2" / "predictions" / f"{mA}.npz", allow_pickle=False)
-    zB = np.load(Path(res) / "5x3" / "predictions" / f"{mB}.npz", allow_pickle=False)
-    # each model drops its own max lag at the start: align both on the last n samples of the track
-    n = min(len(zA[f"{dificil}_yd"]), len(zB[f"{dificil}_yd"]))
-    yd = zA[f"{dificil}_yd"][-n:]
-    t = np.arange(len(yd)) / 200
+    zA = np.load(Path(res) / "5x2" / "predictions" / f"{mediano('5x2', 'A')}.npz", allow_pickle=False)
+    zB = np.load(Path(res) / "5x3" / "predictions" / f"{mediano('5x3', 'B_out')}.npz", allow_pickle=False)
+    n = min(len(zA[f"{role}_yd"]), len(zB[f"{role}_yd"]))  # cada modelo descarta o seu maior atraso no início
+    yd = zA[f"{role}_yd"][-n:]
     b = np.degrees(np.arctan2(yd[:, 1], yd[:, 0]))
-    bA = np.degrees(np.arctan2(zA[f"{dificil}_yp"][-n:, 1], zA[f"{dificil}_yp"][-n:, 0]))
-    bB = zB[f"{dificil}_yp"][-n:, 2]
-    fig, axes = plt.subplots(2, 1, figsize=(W, 9 * CM), sharex=True, gridspec_kw={"height_ratios": [2, 1]})
-    axes[0].plot(t, b, color="black", lw=0.8, label=r"$\beta$ de referência")
-    axes[0].plot(t, bA, color=COR["A"], lw=0.7, ls="--", label="5×2 + atan2 (modelo mediano)")
-    axes[0].plot(t, bB, color=COR["B_out"], lw=0.7, label="5×3, saída 3 (modelo mediano)")
-    axes[0].set_ylabel(r"$\beta$ [graus]")
-    axes[0].legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=False)  # fora das curvas
-    axes[1].plot(t, b - bA, color=COR["A"], lw=0.7, ls="--")
-    axes[1].plot(t, b - bB, color=COR["B_out"], lw=0.7)
-    axes[1].axhline(0, color="black", lw=0.5)
-    axes[1].set_ylabel("erro [graus]")
-    axes[1].set_xlabel("tempo [s]")
-    for ax in axes:
+    bA = np.degrees(np.arctan2(zA[f"{role}_yp"][-n:, 1], zA[f"{role}_yp"][-n:, 0]))
+    return np.arange(n) / 200, b, bA, zB[f"{role}_yp"][-n:, 2]
+
+
+def _curvas_ext(res, role):
+    """Como _curvas, mas com o modelo mediano e o melhor (menor RMSE na pista) de cada grupo.
+    Devolve (t, β referência, {rótulo: β estimado}) em graus."""
+    beta = pd.read_csv(Path(res) / "analise" / "por_modelo_beta.csv")
+    beta = beta[beta["ok"]]
+    sel = {}
+    for arm, var in (("5x2", "A"), ("5x3", "B_out")):
+        s = beta[(beta["arm"] == arm) & (beta["variante"] == var) & (beta["role"] == role)]
+        sel[(arm, "mediano")] = s.iloc[(s["rmse"] - s["rmse"].median()).abs().argsort().iloc[0]]["modelo"]
+        sel[(arm, "melhor")] = s.iloc[s["rmse"].argmin()]["modelo"]
+    zs = {k: np.load(Path(res) / k[0] / "predictions" / f"{m}.npz", allow_pickle=False) for k, m in sel.items()}
+    n = min(len(z[f"{role}_yd"]) for z in zs.values())      # cada modelo descarta o seu maior atraso no início
+    yd = next(iter(zs.values()))[f"{role}_yd"][-n:]
+    b = np.degrees(np.arctan2(yd[:, 1], yd[:, 0]))
+    est = {}
+    for (arm, tipo), z in zs.items():
+        yp = z[f"{role}_yp"][-n:]
+        est[(arm, tipo)] = np.degrees(np.arctan2(yp[:, 1], yp[:, 0])) if arm == "5x2" else yp[:, 2]
+    return np.arange(n) / 200, b, est
+
+
+ESTILO = {("5x2", "mediano"): ("5×2 + atan2, modelo mediano", "#0057e7", "--", 0.8),
+          ("5x2", "melhor"): ("5×2 + atan2, melhor modelo", "#00b4d8", "-", 0.8),
+          ("5x3", "mediano"): ("5×3, saída 3, modelo mediano", "#d00000", "--", 0.8),
+          ("5x3", "melhor"): ("5×3, saída 3, melhor modelo", "#ff9f1c", "-", 0.8)}
+
+
+def sobreposicao(res, out):
+    """Uma figura por pista (treino e as quatro de validação): β simulado e, logo abaixo, o erro de estimação.
+    Por grupo, mostra o modelo mediano (RMSE mais próximo da mediana) e o melhor (menor RMSE na própria pista)."""
+    pistas = ["val", "testA", "testB", "testC"]
+    for role in ["train", *pistas]:
+        t, b, est = _curvas_ext(res, role)
+        fig = plt.figure(figsize=(W, 10.5 * CM))
+        gs = fig.add_gridspec(2, 1, height_ratios=[2.2, 1], hspace=0.08)
+        ax = fig.add_subplot(gs[0])
+        ae = fig.add_subplot(gs[1], sharex=ax)
+        ax.plot(t, b, color="black", lw=1.3, label=r"$\beta$ de referência")
+        for key, (rot, cor, ls, lw) in ESTILO.items():
+            ax.plot(t, est[key], color=cor, ls=ls, lw=lw + 0.2, label=rot)
+            ae.plot(t, b - est[key], color=cor, ls=ls, lw=lw + 0.2)
+        ae.axhline(0, color="black", lw=0.7)
+        ax.set_title(PISTA[role].replace("\n", " "), fontsize=10, loc="left")
+        ax.text(0.005, 0.96, r"$\beta$ [graus]", transform=ax.transAxes, ha="left", va="top", fontsize=8.5)
+        ae.text(0.005, 0.94, "erro [graus]", transform=ae.transAxes, ha="left", va="top", fontsize=8.5)
+        ax.tick_params(labelbottom=False)
         ax.margins(x=0)
+        ae.margins(x=0)
+        ae.set_xlabel("tempo [s]")
+        h, lab = ax.get_legend_handles_labels()
+        fig.legend(h, lab, loc="lower center", bbox_to_anchor=(0.5, 0.995), ncol=3, frameon=False, fontsize=8)
+        save(fig, out / "dados" / f"sobreposicao_{role}.pdf")
+
+    # versão compacta (β à esquerda, erro à direita), usada nos slides da defesa
+    dados = {r: _curvas(res, r) for r in pistas}
+    fig, axes = plt.subplots(len(pistas), 2, figsize=(W, 4 * 3.1 * CM + 1.2 * CM), gridspec_kw={"width_ratios": [2, 1.3]})
+    for (ax, ae), role in zip(axes, pistas, strict=True):
+        t, b, bA, bB = dados[role]
+        ax.plot(t, b, color="black", lw=0.8, label=r"$\beta$ de referência")
+        ax.plot(t, bA, color=COR["A"], lw=0.7, ls="--", label="5×2 + atan2 (modelo mediano)")
+        ax.plot(t, bB, color=COR["B_out"], lw=0.7, label="5×3, saída 3 (modelo mediano)")
+        ae.plot(t, b - bA, color=COR["A"], lw=0.7, ls="--")
+        ae.plot(t, b - bB, color=COR["B_out"], lw=0.7)
+        ae.axhline(0, color="black", lw=0.5)
+        ax.set_ylabel(r"$\beta$ [graus]")
+        ae.set_ylabel("erro [graus]")
+        ax.set_title(PISTA[role].replace("\n", " "), fontsize=9, loc="left")
+        ax.margins(x=0)
+        ae.margins(x=0)
+    axes[-1][0].set_xlabel("tempo [s]")
+    axes[-1][1].set_xlabel("tempo [s]")
+    h, lab = axes[0][0].get_legend_handles_labels()
+    fig.legend(h, lab, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=False)
+    fig.tight_layout()
     save(fig, out / "dados" / "sobreposicao_beta.pdf")
-    print(f"   pista mais difícil para o A: {dificil}; modelos medianos {mA} (5x2) e {mB} (5x3)")
 
 
 def main():
@@ -199,9 +268,16 @@ def main():
     ap.add_argument("--data", default=str(ROOT / "Database"))
     ap.add_argument("--ic-tabelas", default="D:/ProjetosPessoais/IC/TreinamentoMGGP_2_0/Relatorio_resultados/tabelas")
     ap.add_argument("--out", default=str(ROOT / "monografia/figuras"))
+    ap.add_argument("--somente", choices=["sobreposicao", "evolucao_ic"], help="regera só esta figura")
     a = ap.parse_args()
     out = Path(a.out)
     check_final(a.results)
+    if a.somente == "sobreposicao":
+        sobreposicao(a.results, out)
+        return
+    if a.somente == "evolucao_ic":
+        evolucao_ic(a.ic_tabelas, out)
+        return
     sinais_wang21(a.data, out)
     evolucao_ic(a.ic_tabelas, out)
     boxplots(a.results, out)
