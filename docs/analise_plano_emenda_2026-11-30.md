@@ -42,3 +42,11 @@ nem mediana ou gráfico dos braços.
 `notebooks/E2_analise_beta.ipynb` (portado da branch de análise e adaptado a D1–D6), escrevendo em
 `results/e2/t48/analise_30modelos/` (fora do git). A pasta antiga `analise/` (28 modelos do 5x3) fica como estava,
 superada por esta.
+
+## Nota de transparência (acrescentada depois da execução, mesmo dia)
+Entre 17:43 e 17:47 de 30/11, **outra sessão do projeto já havia calculado resultados do 5x1** (tabelas em
+`results/e2/t48/analise/` e `analise_extra/`), antes de esta emenda ser commitada (17:50) e de eu rodar o notebook.
+Portanto o 5x1 **não pode ser tratado como estritamente pré-especificado**: as comparações com o 5x1 (**Q4a e Q4b**)
+passam a ser reportadas como **exploratórias**. A parte confirmatória é Q1–Q3 (plano congelado de 26/10, 5x3 com 30).
+A sensibilidade com 28 modelos e o alinhamento D3 seguem como descritos. As conclusões numéricas não mudam; muda só o rótulo.
+As análises com a referência corrigida do deslocamento de v_y também são exploratórias (calculadas depois de ver resultados).
