@@ -20,12 +20,16 @@ Plano original: `GOALS.md` → *GOALS 3 → Evaluation* (branch `claude/analise-
   - **Q4a**: RMSE_β de `C_out` vs `A` (5x2 → atan2).
   - **Q4b**: RMSE_β de `C_out` vs `B_out` (3ª saída do 5x3).
   Não há Q2 para o 5x1 (ele não prevê v_x nem v_y).
-- **D3 — Alinhamento das amostras.** O Free-Run do 5x1 (MISO) devolve 155 amostras a mais no início de cada pista do que o
-  dos braços MIMO (ex.: Wang 3.1: 12 801 contra 12 646). Verificado só pelas formas dos arrays e pela igualdade
-  exata do β de referência no trecho final. Portanto `C_out` é avaliado **apenas no trecho comum** (descartam-se as 155
-  primeiras amostras do 5x1), de modo que A, B e C são comparados nas mesmas amostras. As colunas do relatório de
-  treino do 5x1 (`RMSE_beta_out_deg`) incluem essas amostras e **não** são usadas nos testes; o notebook recalcula tudo
-  dos `.npz`.
+- **D3 — Janela de avaliação do 5x1 (corrigida em 30/11 depois de a outra sessão apontar o erro).** Os braços MIMO
+  descartam sozinhos, em cada modelo, as primeiras amostras (o comprimento do `yp` varia de modelo para modelo: ex. Wang 3.1,
+  12 501 a 12 674). O Free-Run do 5x1 (MISO) **não** descarta: as primeiras amostras de `yp` são cópia de `yd`
+  (condição inicial), de 88 a 276 conforme o modelo. Versão inicial desta emenda: corte fixo de 155 amostras —
+  **errado**, porque deixava amostras copiadas (erro zero) na janela dos modelos com atraso maior. Regra correta,
+  adotada no notebook: descartar, **por modelo**, tudo até a 1ª amostra em que `yp ≠ yd`, de modo que cada modelo
+  de cada braço é avaliado a partir da sua própria 1ª amostra realmente prevista (mesmo critério dos MIMO). Efeito
+  medido da correção: medianas do C_out mudam até 0,004°, nenhuma das 21 conclusões das pistas de teste muda. As colunas do
+  relatório de treino do 5x1 (`RMSE_beta_out_deg`) incluem as amostras copiadas e **não** entram nos testes; o notebook
+  recalcula tudo dos `.npz`.
 - **D4 — Evidência principal inalterada:** RMSE_β nas pistas de teste Wang 3.1, 8.1 e 3.2. Wang 2.2 (gate) e Wang 2.1
   (treino) seguem exploratórias, fora da correção de Holm — agora com mais motivo: cada braço usa um critério de
   aprovação diferente (5x1 = só β; 5x2 = só v_x e v_y; 5x3 = média de v_x, v_y e β).
