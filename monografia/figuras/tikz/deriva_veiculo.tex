@@ -1,0 +1,38 @@
+% Ângulo de deriva em vista superior, com pista, carro e o comportamento distinto das rodas dianteira e traseira.
+% Referencial = carro (eixo x = para onde ele aponta); a pista é girada de beta para que o vetor velocidade V
+% seja tangente a ela. Ângulos iguais aos de modelo_bicicleta.tex: beta = 24, v_r a 14, v_f a 40, roda dianteira a 22 graus.
+\begin{tikzpicture}[>={Stealth[length=2.4mm]}, font=\small,
+    roda/.style={draw, fill=black!70, rounded corners=1pt, minimum width=7mm, minimum height=3mm}]
+  % pista: trecho de curva à esquerda, tangente a V no CG
+  \begin{scope}[rotate=24]
+    \fill[black!12] ([shift={(0,8)}]-128:10) arc[start angle=-128, end angle=-52, radius=10]
+      -- ([shift={(0,8)}]-52:6) arc[start angle=-52, end angle=-128, radius=6] -- cycle;
+    \draw[black!55, thick] ([shift={(0,8)}]-128:10) arc[start angle=-128, end angle=-52, radius=10];
+    \draw[black!55, thick] ([shift={(0,8)}]-128:6) arc[start angle=-128, end angle=-52, radius=6];
+    \draw[black!55, dashed] ([shift={(0,8)}]-128:8) arc[start angle=-128, end angle=-52, radius=8];
+    \node[font=\footnotesize, black!70] at (-3.4,-1.9) {pista};
+  \end{scope}
+  % carro
+  \draw[rounded corners=6pt, fill=white, thick] (-2.8,-0.9) rectangle (2.8,0.9);
+  \draw[rounded corners=3pt, fill=black!8] (0.5,-0.7) rectangle (1.8,0.7);
+  \node[roda] at (-1.9,0.95) {}; \node[roda] at (-1.9,-0.95) {};
+  \node[roda, rotate=22] at (1.9,0.95) {}; \node[roda, rotate=22] at (1.9,-0.95) {};
+  % para onde o carro aponta
+  \draw[dashed, black!70] (-3.3,0) -- (6.0,0) node[right] {$x$};
+  \node[font=\footnotesize, anchor=north] at (4.6,-0.12) {para onde o carro aponta};
+  % velocidade no CG
+  \fill (0,0) circle (1.8pt) node[below left] {CG};
+  \draw[->, very thick] (0,0) -- (24:5.0) node[above right] {$V$};
+  \draw (4.0,0) arc[start angle=0, end angle=24, radius=4.0];
+  \node at (4.4,0.75) {$\beta$};
+  % roda traseira: aponta para a frente (x), mas se move a 14 graus
+  \draw[dashed, black!70] (-1.9,0) -- (0.2,0);
+  \draw[->, thick] (-1.9,0) -- ++(14:2.3) node[above] {$v_r$};
+  \draw (-0.95,0) arc[start angle=0, end angle=14, radius=0.95];
+  \node[font=\footnotesize] at (-0.65,0.28) {$\alpha_r$};
+  % roda dianteira: esterçada a 22 graus, mas se move a 40
+  \draw[dashed, black!70] (1.9,0) -- ++(22:2.3);
+  \draw[->, thick] (1.9,0) -- ++(40:2.0) node[above left] {$v_f$};
+  \draw (1.9,0) ++(22:1.05) arc[start angle=22, end angle=40, radius=1.05];
+  \node[font=\footnotesize] at (2.95,0.68) {$\alpha_f$};
+\end{tikzpicture}

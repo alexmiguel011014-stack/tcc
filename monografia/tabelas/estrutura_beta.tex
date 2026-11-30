@@ -1,0 +1,20 @@
+\begin{table}[htbp]
+    \centering
+    \caption{Estrutura da equação de $\beta$ nos modelos 5×3 e 5×1: em quantos modelos cada termo aparece e a soma dos seus coeficientes (todos os atrasos somados), após a expansão algébrica dos genes.}
+    \label{tab:estrutura_beta}
+    \footnotesize
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{p{4.2cm}ccccc}
+        \toprule
+        \textbf{Termo} & \multicolumn{2}{c}{\textbf{5×3}} & \multicolumn{2}{c}{\textbf{5×1}} & \textbf{Cinemática} \\ & \textbf{Modelos} & \textbf{Soma: mediana [Q1; Q3]} & \textbf{Modelos} & \textbf{Soma: mediana [Q1; Q3]} & \\
+        \midrule
+        $\beta$ do instante anterior (persistência) & 30 de 30 & 0,9995 [0,9994; 0,9996] & 30 de 30 & 0,9994 [0,9992; 0,9994] & 1 \\
+        aceleração lateral, $a_y$ & 29 de 30 & 0,0106 [0,0099; 0,0118] & 30 de 30 & 0,0105 [0,0098; 0,0113] & $0{,}2865/v_x$ \\
+        taxa de guinada, $\dot\psi$ & 9 de 30 & 0,0016 [$-$0,0006; 0,0024] & 14 de 30 & $-$0,0032 [$-$0,0039; 0,0004] & $\pm 0{,}2865$ \\
+        velocidade lateral estimada, $\hat v_y$ & 7 de 30 & 0,0000 [$-$0,0001; 0,0008] & -- & -- & -- \\
+        termos não lineares (soma dos módulos) & 29 de 30 & 0,0046 [0,0038; 0,0061] & 30 de 30 & 0,0071 [0,0044; 0,0107] & -- \\
+        \bottomrule
+    \end{tabular}}
+    \par\footnotesize Nota: mediana e quartis calculados apenas entre os modelos que contêm o termo. Unidades: graus por m/s² ($a_y$), graus por rad/s ($\dot\psi$) e graus por m/s ($\hat v_y$). Cinemática: coeficiente na equação $\beta[k] = \beta[k-1] + T\,\frac{180}{\pi}\,(a_y/v_x - \dot\psi)$, com $T = 1/200$~s; o sinal do termo de guinada depende da convenção do sensor.
+    \fonte{Elaboração própria. \rev{[REV 5×1: tabela atualizada com os 30 modelos 5×3 e o grupo 5×1.]}}
+\end{table}
