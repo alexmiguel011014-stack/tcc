@@ -128,12 +128,12 @@ com `;` e vírgula decimal, `parametros_utilizados.csv`, `checklist_local.xlsx`)
 `mineracao/` antigos leem os resultados novos sem mudança. É **somente leitura** na fonte: pode rodar com a campanha em
 andamento. Extras: `beta_validacao.csv` (RMSE do β) e `tentativas.csv` (seeds e status).
 
-### Análise do β (5×2 + atan2 vs 5×3)
+### Análise do β (5×2 + atan2 vs 5×3 vs 5×1)
 
 [`notebooks/E2_analise_beta.ipynb`](notebooks/E2_analise_beta.ipynb) executa o plano de análise de `GOALS.md` (GOALS 3 →
 Evaluation) sobre `results/e2/t48/` — só lê `predictions/*.npz`, os CSVs e `equation.txt`, sem precisar do `Database/`.
-Escreve tabelas agregadas e figuras em `results/e2/t48/analise/` (git-ignored) e carimba tudo como **PRELIMINAR** enquanto
-algum braço não estiver `DONE` com os 30 aprovados. Outra pasta: `E2_RESULTS_DIR=<pasta> uv run jupyter nbconvert --execute ...`.
+Escreve tabelas agregadas e figuras em `results/e2/t48/analise_30modelos/` (git-ignored) e carimba tudo como **PRELIMINAR** enquanto
+algum braço (5x2, 5x3, 5x1) não estiver `DONE` com os 30 aprovados. O plano e a emenda de 30/11 estão em `docs/analise_plano_emenda_2026-11-30.md`. Outra pasta: `E2_RESULTS_DIR=<pasta> uv run jupyter nbconvert --execute ...`.
 
 ### GOALS 1 — análise do dataset (já feita; reproduzível)
 
