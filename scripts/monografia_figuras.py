@@ -29,9 +29,9 @@ ROLES = ["train", "val", "testA", "testB", "testC"]
 PISTA = {"train": "Wang 2.1\n(treino)", "val": "Wang 2.2\n(validação)", "testA": "Wang 3.1\n(validação)",
          "testB": "Wang 8.1\n(validação)", "testC": "Wang 3.2\n(validação)"}
 TEST = ["testA", "testB", "testC"]
-VAR = ["A", "B_out", "B_atan2"]
-ROT = {"A": "5×2 + atan2", "B_out": "5×3, saída 3", "B_atan2": "5×3 + atan2", "B": "5×3"}
-COR = {"A": "#1f4e79", "B_out": "#7b3294", "B_atan2": "#2e7d32", "B": "#7b3294"}
+VAR = ["A", "B_out", "B_atan2", "C"]
+ROT = {"A": "5×2 + atan2", "B_out": "5×3, saída 3", "B_atan2": "5×3 + atan2", "B": "5×3", "C": "5×1"}
+COR = {"A": "#1f4e79", "B_out": "#7b3294", "B_atan2": "#2e7d32", "B": "#7b3294", "C": "#e08a00"}
 
 plt.rcParams.update({
     "font.family": "serif", "font.serif": ["Times New Roman", "Times", "DejaVu Serif"], "mathtext.fontset": "stix",
@@ -113,7 +113,8 @@ def evolucao_ic(ic_tabelas, out):
 
 
 def boxplots(res, out):
-    beta = pd.read_csv(Path(res) / "analise" / "por_modelo_beta.csv")
+    beta = pd.concat([pd.read_csv(Path(res) / "analise" / "por_modelo_beta.csv"),
+                      pd.read_csv(Path(res) / "analise" / "por_modelo_beta_5x1.csv")], ignore_index=True)
     vel = pd.read_csv(Path(res) / "analise" / "por_modelo_vel.csv")
     beta, vel = beta[beta["ok"]], vel[vel["ok"]]
     base = pd.read_csv(Path(res) / "analise" / "baselines.csv").set_index("role")
@@ -132,7 +133,7 @@ def boxplots(res, out):
     axes[0].set_ylabel(r"RMSE de $\beta$ [graus]")
     handles = [plt.Rectangle((0, 0), 1, 1, fc=COR[v], alpha=0.55) for v in VAR]
     handles.append(plt.Line2D([], [], color="black", ls="--", lw=0.8))
-    fig.legend(handles, [ROT[v] for v in VAR] + [r"$\hat\beta = 0$"], loc="lower center", ncol=4,
+    fig.legend(handles, [ROT[v] for v in VAR] + [r"$\hat\beta = 0$"], loc="lower center", ncol=5,
                bbox_to_anchor=(0.5, -0.06), frameon=False)
     fig.tight_layout()
     save(fig, out / "rmse_beta_boxplot.pdf")
@@ -191,30 +192,36 @@ def _curvas_ext(res, role):
     beta = pd.read_csv(Path(res) / "analise" / "por_modelo_beta.csv")
     beta = beta[beta["ok"]]
     sel = {}
-    for arm, var in (("5x2", "A"), ("5x3", "B_out")):
+    beta = pd.concat([beta, pd.read_csv(Path(res) / "analise" / "por_modelo_beta_5x1.csv").query("ok")], ignore_index=True)
+    for arm, var in (("5x2", "A"), ("5x3", "B_out"), ("5x1", "C")):
         s = beta[(beta["arm"] == arm) & (beta["variante"] == var) & (beta["role"] == role)]
         sel[(arm, "mediano")] = s.iloc[(s["rmse"] - s["rmse"].median()).abs().argsort().iloc[0]]["modelo"]
         sel[(arm, "melhor")] = s.iloc[s["rmse"].argmin()]["modelo"]
     zs = {k: np.load(Path(res) / k[0] / "predictions" / f"{m}.npz", allow_pickle=False) for k, m in sel.items()}
+    # o free-run MISO (5x1) devolve a pista inteira, com as primeiras lagMax+1 amostras copiadas da referência
+    zs = {k: (z if k[0] != "5x1" else {nm: z[nm][int(np.argmax(np.abs(z["train_yd"][:, 0] - z["train_yp"][:, 0]) > 1e-9)):]
+                                       for nm in z.files}) for k, z in zs.items()}
     n = min(len(z[f"{role}_yd"]) for z in zs.values())      # cada modelo descarta o seu maior atraso no início
-    yd = next(iter(zs.values()))[f"{role}_yd"][-n:]
+    yd = zs[("5x2", "mediano")][f"{role}_yd"][-n:]
     b = np.degrees(np.arctan2(yd[:, 1], yd[:, 0]))
     est = {}
     for (arm, tipo), z in zs.items():
         yp = z[f"{role}_yp"][-n:]
-        est[(arm, tipo)] = np.degrees(np.arctan2(yp[:, 1], yp[:, 0])) if arm == "5x2" else yp[:, 2]
+        est[(arm, tipo)] = np.degrees(np.arctan2(yp[:, 1], yp[:, 0])) if arm == "5x2" else yp[:, -1]
     return np.arange(n) / 200, b, est
 
 
 ESTILO = {("5x2", "mediano"): ("5×2 + atan2, modelo mediano", "#0057e7", "--", 0.8),
-          ("5x2", "melhor"): ("5×2 + atan2, melhor modelo", "#00b4d8", "-", 0.8),
+          ("5x2", "melhor"): ("5×2 + atan2", "#0057e7", "-", 0.8),
           ("5x3", "mediano"): ("5×3, saída 3, modelo mediano", "#d00000", "--", 0.8),
-          ("5x3", "melhor"): ("5×3, saída 3, melhor modelo", "#ff9f1c", "-", 0.8)}
+          ("5x3", "melhor"): ("5×3, saída 3", "#d00000", "-", 0.8),
+          ("5x1", "mediano"): ("5×1, modelo mediano", "#00a650", "--", 0.8),
+          ("5x1", "melhor"): ("5×1", "#00a650", "-", 0.8)}
 
 
 def sobreposicao(res, out):
     """Uma figura por pista (treino e as quatro de validação): β simulado e, logo abaixo, o erro de estimação.
-    Por grupo, mostra o modelo mediano (RMSE mais próximo da mediana) e o melhor (menor RMSE na própria pista)."""
+    Por grupo, mostra só o melhor modelo (menor RMSE na própria pista)."""
     pistas = ["val", "testA", "testB", "testC"]
     for role in ["train", *pistas]:
         t, b, est = _curvas_ext(res, role)
@@ -224,6 +231,8 @@ def sobreposicao(res, out):
         ae = fig.add_subplot(gs[1], sharex=ax)
         ax.plot(t, b, color="black", lw=1.3, label=r"$\beta$ de referência")
         for key, (rot, cor, ls, lw) in ESTILO.items():
+            if key[1] != "melhor":      # só o melhor modelo de cada grupo (o mediano deixava a figura carregada)
+                continue
             ax.plot(t, est[key], color=cor, ls=ls, lw=lw + 0.2, label=rot)
             ae.plot(t, b - est[key], color=cor, ls=ls, lw=lw + 0.2)
         ae.axhline(0, color="black", lw=0.7)

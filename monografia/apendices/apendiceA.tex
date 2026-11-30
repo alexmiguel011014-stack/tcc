@@ -5,12 +5,16 @@ Os parâmetros do algoritmo e do protocolo de treinamento estão na \autoref{tab
 O código deste trabalho está disponível em \url{https://github.com/alexmiguel011014-stack/tcc}. Os arquivos relevantes são:
 
 \begin{alineas}
-    \item \texttt{notebooks/E2\_treinamento\_validacao.ipynb}: treinamento e validação dos braços 5×2 e 5×3;
+    \item \texttt{notebooks/E2\_treinamento\_validacao.ipynb}: treinamento e validação dos \rev{grupos 5×2, 5×3 e 5×1};
     \item \texttt{notebooks/E2\_analise\_beta.ipynb}: análise estatística, a partir dos arquivos de predição gerados no treinamento;
     \item \texttt{scripts/reproduce\_ic.py}: reavaliação dos modelos T48 e T19 da IC nas cinco pistas;
     \item \texttt{scripts/run\_e1b\_cinematico.py}: estimador cinemático de $\beta$;
     \item \texttt{scripts/inspect\_equations.py}: expansão algébrica das equações de $\beta$;
+    \item \rev{\texttt{scripts/analise\_5x1.py}: análise exploratória do grupo 5×1 (Q4 e Q5), erro por regime e estrutura das equações;}
+    \item \rev{\texttt{scripts/calcular\_r2.py}: $R^2$ por modelo, pista e grandeza;}
+    \item \rev{\texttt{scripts/equacao\_beta.py}: equação de $\beta$ do melhor modelo e do modelo mediano;}
+    \item \rev{\texttt{scripts/e3\_referencia\_corrigida\_e\_linear.py}: reavaliação contra a referência alternativa e linha de base linear;}
     \item \texttt{scripts/monografia\_figuras.py} e \texttt{scripts/monografia\_tabelas.py}: geração das figuras e tabelas deste texto.
 \end{alineas}
 
-A semente aleatória de cada tentativa é $2026$ somada ao número da tentativa, igual nos dois braços. A base de dados experimental pertence à parceria com a Universidade de Jilin e não é distribuída com o código.
+A semente aleatória de cada tentativa é $2026$ somada ao número da tentativa, igual nos \rev{grupos 5×2 e 5×3}. A base de dados experimental pertence à parceria com a Universidade de Jilin e não é distribuída com o código.

@@ -47,14 +47,22 @@ def main():
     res = Path(a.results)
     ok = pd.read_csv(res / "analise" / "por_modelo_vel.csv").set_index(["arm", "modelo", "role"])["ok"].astype(bool)
     rows = []
-    for arm in ["5x2", "5x3"]:
+    ok5 = pd.read_csv(res / "analise" / "por_modelo_beta_5x1.csv").set_index(["arm", "modelo", "role"])["ok"].astype(bool)
+    ok = pd.concat([ok, ok5])
+    for arm in ["5x2", "5x3", "5x1"]:
         for npz in sorted((res / arm / "predictions").glob("*.npz")):
             z = np.load(npz, allow_pickle=False)
+            # 5x1 (MISO): o free-run devolve a pista inteira, com as primeiras lagMax+1 amostras copiadas da referência
+            i0 = int(np.argmax(np.abs(z["train_yd"][:, 0] - z["train_yp"][:, 0]) > 1e-9)) if arm == "5x1" else 0
             for role in ROLES:
                 base = {"arm": arm, "modelo": npz.stem, "role": role, "ok": bool(ok.get((arm, npz.stem, role), False))}
                 if not base["ok"]:
                     continue
-                yd, yp = z[f"{role}_yd"], z[f"{role}_yp"]
+                yd, yp = z[f"{role}_yd"][i0:], z[f"{role}_yp"][i0:]
+                if arm == "5x1":
+                    r, r2 = r2_rmse(yd[:, 0], dif_ang(yp[:, 0], yd[:, 0]))
+                    rows.append({**base, "grandeza": "beta_C", "rmse": r, "r2": r2})
+                    continue
                 vxd, vyd = yd[:, 0], yd[:, 1]
                 b_true = beta_deg(vyd, vxd)
                 for nome, y, e in [("vx", vxd, vxd - yp[:, 0]), ("vy", vyd, vyd - yp[:, 1])]:

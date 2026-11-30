@@ -87,7 +87,7 @@ Em problemas de identificação de sistemas dinâmicos, o MGGP é empregado na f
     \hat y_j[k] = \theta_{j,0} + \sum_{i=1}^{n_T} \theta_{j,i}\, g_{j,i}\big(\mathbf{u}[k-d], \hat{\mathbf{y}}[k-d]\big),
     \label{eq:mggp_mimo}
 \end{equation}
-em que $n_T$ é o número de termos (genes) por saída, $g_{j,i}$ é o gene $i$ da saída $j$, e $d$ percorre o conjunto de atrasos permitidos. A \autoref{fig:individuo_mggp} ilustra um indivíduo com três saídas --- $\hat v_x$, $\hat v_y$ e $\hat\beta$ --- como os avaliados neste trabalho. Uma consequência importante dessa estrutura é que, quando $\beta$ é incluído como terceira saída, sua estimativa passa a poder ser usada pelas equações de $v_x$ e $v_y$, e vice-versa.
+em que $n_T$ é o número de termos (genes) por saída, $g_{j,i}$ é o gene $i$ da saída $j$, e $d$ percorre o conjunto de atrasos permitidos. A \autoref{fig:individuo_mggp} ilustra um indivíduo com três saídas --- $\hat v_x$, $\hat v_y$ e $\hat\beta$ --- como os avaliados neste trabalho. Uma consequência importante dessa estrutura é que, quando $\beta$ é incluído como terceira saída, sua estimativa passa a poder ser usada pelas equações de $v_x$ e $v_y$, e vice-versa. \rev{No grupo 5×1, avaliado neste trabalho, há uma única saída ($\beta$) e a arquitetura é MISO (\textit{Multiple-Input Single-Output}, múltiplas entradas e uma saída): a \autoref{eq:mggp_mimo} vale com $j = 1$, e apenas os valores atrasados de $\beta$ são realimentados.}
 
 \begin{figure}[htbp]
     \centering

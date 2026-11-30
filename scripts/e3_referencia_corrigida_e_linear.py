@@ -76,7 +76,14 @@ def linha(arm, modelo, role, ref, yp, n_out):
     ok = bool(np.all(np.isfinite(yp)) and np.max(np.abs(yp)) < LIM)
     lin = dict(arm=arm, modelo=modelo, role=role, ok=ok)
     if not ok:
+        if n_out == 1:
+            return [dict(lin, variante="C")]
         return [dict(lin, variante=v) for v in ("A", "B_out", "B_atan2")] if n_out == 3 else [dict(lin, variante="A")]
+    if n_out == 1:                      # 5x1 (MISO): só β, em graus; não há v_x/v_y
+        ro, bo, so = metr(ref["b"], yp[:, 0])
+        rc, bc, sc = metr(ref["b_c"], yp[:, 0])
+        return [dict(lin, variante="C", rmse_orig=ro, vies_orig=bo, rmse_semvies_orig=so, rmse_corr=rc, vies_corr=bc,
+                     rmse_semvies_corr=sc)]
     vars_ = {"A": beta_deg(yp[:, 1], yp[:, 0])} if n_out == 2 else {
         "B_out": yp[:, 2], "B_atan2": beta_deg(yp[:, 1], yp[:, 0])}
     rows = []
@@ -126,14 +133,16 @@ def main():
 
     # ---- (1) reavaliação dos modelos já treinados -------------------------------------------------
     rows, refs = [], None
-    for arm, n_out in (("5x2", 2), ("5x3", 3)):
+    for arm, n_out in (("5x2", 2), ("5x3", 3), ("5x1", 1)):
         for f in sorted((res / arm / "predictions").glob("*.npz")):
             z = np.load(f)
-            refs_m = referencias(d, {r: len(z[f"{r}_yd"]) for r in ROLES})
+            # 5x1: o free-run MISO devolve a pista inteira com as primeiras lagMax+1 amostras copiadas da referência
+            i0 = int(np.argmax(np.abs(z["train_yd"][:, 0] - z["train_yp"][:, 0]) > 1e-9)) if arm == "5x1" else 0
+            refs_m = referencias(d, {r: len(z[f"{r}_yd"]) - i0 for r in ROLES})
             if refs is None:
                 refs = refs_m
             for r in ROLES:
-                rows += linha(arm, f.stem, r, refs_m[r], z[f"{r}_yp"], n_out)
+                rows += linha(arm, f.stem, r, refs_m[r], z[f"{r}_yp"][i0:], n_out)
     por = pd.DataFrame(rows)
     por.to_csv(out / "reavaliacao_por_modelo.csv", index=False)
     pd.DataFrame([{"role": r, "deslocamento_vy_m_s": refs[r]["off"]} for r in ROLES]).to_csv(out / "deslocamentos.csv", index=False)
