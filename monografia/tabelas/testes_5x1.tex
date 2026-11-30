@@ -1,0 +1,20 @@
+\begin{table}[htbp]
+    \centering
+    \caption{Comparações exploratórias do grupo 5×1: diferença de medianas do RMSE de $\beta$ (graus) com IC95\% \textit{bootstrap}, $\delta$ de Cliff e valor-p corrigido por Holm em cada família.}
+    \label{tab:testes_5x1}
+    \scriptsize
+    \begin{tabular}{lllcccrc}
+        \toprule
+        \textbf{Q} & \textbf{Comparação} & \textbf{Pista} & $n_1/n_2$ & \textbf{Dif.} & \textbf{IC95\%} & \textbf{Efeito} & \textbf{p (Holm)} \\
+        \midrule
+        Q4 & $\beta$: 5×1 $-$ 5×2 + atan2 & Wang 3.1 & 30/30 & $-$0,002 & [$-$0,099; 0,105] & 0,08 & 0,6204 \\
+        Q4 & $\beta$: 5×1 $-$ 5×2 + atan2 & Wang 8.1 & 30/30 & 0,106 & [$-$0,098; 0,241] & 0,16 & 0,5945 \\
+        Q4 & $\beta$: 5×1 $-$ 5×2 + atan2 & Wang 3.2 & 30/30 & $-$0,680 & [$-$0,926; $-$0,442] & $-$0,72 & $<$0,0001 \\
+        Q5 & $\beta$: 5×1 $-$ 5×3, saída 3 & Wang 3.1 & 30/30 & 0,095 & [0,019; 0,160] & 0,30 & 0,1403 \\
+        Q5 & $\beta$: 5×1 $-$ 5×3, saída 3 & Wang 8.1 & 30/30 & 0,063 & [$-$0,007; 0,196] & 0,28 & 0,1403 \\
+        Q5 & $\beta$: 5×1 $-$ 5×3, saída 3 & Wang 3.2 & 30/30 & $-$0,049 & [$-$0,185; 0,049] & $-$0,16 & 0,2905 \\
+        \bottomrule
+    \end{tabular}
+    \par\footnotesize Nota: Mann--Whitney. Diferença negativa: o 5×1 erra menos. Cada família (Q4: contra o 5×2; Q5: contra a saída 3 do 5×3) reúne as três pistas confirmatórias.
+    \fonte{Elaboração própria. \rev{[REV 5×1: tabela atualizada com os 30 modelos 5×3 e o grupo 5×1.]}}
+\end{table}
